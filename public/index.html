@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Live TT Scoreboard</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f0f0;
+      text-align: center;
+      padding: 2rem;
+    }
+    h1 { color: #333; }
+    #score {
+      font-size: 3rem;
+      margin: 1rem 0;
+      color: #007acc;
+    }
+    #serve {
+      font-size: 1.5rem;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  <h1>🏓 Live TT Scoreboard</h1>
+  <div id="score">0 - 0</div>
+  <div id="serve">Serve: Player 1</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    socket.on('scoreUpdate', ({ player1, player2, gameOver }) => {
+      document.getElementById('score').innerText = `${player1} - ${player2}`;
+      const total = player1 + player2;
+      if (gameOver) {
+        document.getElementById('serve').innerText = `🏆 Game Over: ${player1 > player2 ? 'Player 1' : 'Player 2'} wins`;
+      } else {
+        const alternate = Math.floor(total / 2) % 2 === 0;
+        const serve = alternate ? 'Player 1' : 'Player 2';
+        document.getElementById('serve').innerText = `Serve: ${serve}`;
+      }
+    });
+  </script>
+</body>
+</html>

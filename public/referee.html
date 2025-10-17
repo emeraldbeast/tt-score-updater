@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Referee Panel</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #fff;
+      padding: 2rem;
+      text-align: center;
+    }
+    h1 { color: #222; }
+    .score {
+      font-size: 2.5rem;
+      margin: 1rem 0;
+    }
+    button {
+      padding: 0.5rem 1rem;
+      margin: 0.5rem;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+    #serve {
+      font-size: 1.2rem;
+      color: #555;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>🏓 Referee Control Panel</h1>
+  <div id="login">
+    <input type="password" id="tokenInput" placeholder="Enter referee token" />
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div id="panel" style="display:none;">
+    <div class="score" id="score">0 - 0</div>
+    <div id="serve">Serve: Player 1</div>
+    <div>
+      <button onclick="updateScore(1, 0)">+1 Player 1</button>
+      <button onclick="updateScore(-1, 0)">-1 Player 1</button>
+      <button onclick="updateScore(0, 1)">+1 Player 2</button>
+      <button onclick="updateScore(0, -1)">-1 Player 2</button>
+    </div>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <script>
+    let score = { player1: 0, player2: 0 };
+    let token = '';
+
+    function login() {
+      const input = document.getElementById('tokenInput').value;
+      fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: input })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          token = input;
+          document.getElementById('login').style.display = 'none';
+          document.getElementById('panel').style.display = 'block';
+        } else {
+          alert('Invalid token');
+        }
+      });
+    }
+
+    function updateScore(delta1, delta2) {
+      const newScore = {
+        player1: Math.max(0, score.player1 + delta1),
+        player2: Math.max(0, score.player2 + delta2)
+      };
+
+      fetch('/api/update-score', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(newScore)
+      })
+      .then(res => {
+        if (!res.ok) throw new Error('Unauthorized or invalid update');
+        score = newScore;
+        updateDisplay();
+      })
+      .catch(err => alert(err.message));
+    }
+
+    function updateDisplay() {
+      document.getElementById('score').innerText = `${score.player1} - ${score.player2}`;
+      const totalPoints = score.player1 + score.player2;
+      const gameOver = (score.player1 >= 11 || score.player2 >= 11) && Math.abs(score.player1 - score.player2) >= 2;
+
+      if (gameOver) {
+        document.getElementById('serve').innerText = `🏆 Game Over: ${score.player1 > score.player2 ? 'Player 1' : 'Player 2'} wins`;
+      } else {
+        const alternate = Math.floor(totalPoints / 2) % 2 === 0;
+        const serve = alternate ? 'Player 1' : 'Player 2';
+        document.getElementById('serve').innerText = `Serve: ${serve}`;
+      }
+    }
+
+    function logout() {
+      token = '';
+      score = { player1: 0, player2: 0 };
+      document.getElementById('panel').style.display = 'none';
+      document.getElementById('login').style.display = 'block';
+      document.getElementById('tokenInput').value = '';
+    }
+  </script>
+</body>
+</html>
